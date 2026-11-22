@@ -1,2 +1,4 @@
 Prosty Projekt Unity VR
-#projekt wykorzystuje biblioteke MediaPipe
+#projekt wykorzystuje bibliotekę MediaPipe
+
+https://github.com/homuler/MediaPipeUnityPlugin
