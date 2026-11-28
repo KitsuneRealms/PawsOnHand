@@ -16,6 +16,7 @@ namespace Mediapipe.Unity.Sample
     public InferenceMode inferenceMode { get; private set; }
     public bool isFinished { get; private set; }
     private bool _isGlogInitialized;
+    private bool _nativeInitialized;
 
     private void OnEnable()
     {
@@ -31,7 +32,25 @@ namespace Mediapipe.Unity.Sample
 
       Logger.MinLogLevel = _appSettings.logLevel;
 
+#if UNITY_EDITOR
+      EditorHandRecording.Configure(_appSettings);
+      if (EditorHandRecording.Enabled)
+      {
+        InitializeImageSources();
+        if (!EditorHandRecording.TryResolve(ImageSourceProvider.ImageSource, out _, out var error))
+        {
+          Debug.LogError(error);
+          yield break;
+        }
+        inferenceMode = InferenceMode.CPU;
+        Debug.Log("Nagranie: odtwarzanie rzeczywistych punktów MediaPipe w edytorze; bez natywnej biblioteki. Kamera i Android używają wykrywania na żywo.");
+        isFinished = true;
+        yield break;
+      }
+#endif
+
       Protobuf.SetLogHandler(Protobuf.DefaultLogHandler);
+      _nativeInitialized = true;
 
       Debug.Log("Setting global flags...");
       _appSettings.ResetGlogFlags();
@@ -82,11 +101,17 @@ namespace Mediapipe.Unity.Sample
       }
 
       Debug.Log("Preparing ImageSource...");
+      InitializeImageSources();
+
+      isFinished = true;
+    }
+
+    private void InitializeImageSources()
+    {
       ImageSourceProvider.Initialize(
         _appSettings.BuildWebCamSource(), _appSettings.BuildStaticImageSource(), _appSettings.BuildVideoSource());
       ImageSourceProvider.Switch(_appSettings.defaultImageSource);
 
-      isFinished = true;
     }
 
     private void DecideInferenceMode()
@@ -103,6 +128,7 @@ namespace Mediapipe.Unity.Sample
 
     private void OnApplicationQuit()
     {
+      if (!_nativeInitialized) return;
       GpuManager.Shutdown();
 
       if (_isGlogInitialized)

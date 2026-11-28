@@ -148,8 +148,13 @@ namespace Mediapipe.Unity
 #if UNITY_ANDROID
         if (!Permission.HasUserAuthorizedPermission(Permission.Camera))
         {
-          Permission.RequestUserPermission(Permission.Camera);
-          yield return new WaitForSeconds(0.1f);
+          var permissionResolved = false;
+          var callbacks = new PermissionCallbacks();
+          callbacks.PermissionGranted += _ => permissionResolved = true;
+          callbacks.PermissionDenied += _ => permissionResolved = true;
+          callbacks.PermissionRequestDismissed += _ => permissionResolved = true;
+          Permission.RequestUserPermission(Permission.Camera, callbacks);
+          yield return new WaitUntil(() => permissionResolved || Permission.HasUserAuthorizedPermission(Permission.Camera));
         }
 #elif UNITY_IOS
         if (!Application.HasUserAuthorization(UserAuthorization.WebCam)) {

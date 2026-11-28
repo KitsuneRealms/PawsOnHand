@@ -59,7 +59,17 @@ namespace Mediapipe.Unity.Sample
     [Header("Video Source")]
     [SerializeField] private VideoClip[] _availableVideoSources;
 
+#if UNITY_EDITOR
+    [Header("Editor: testy bez kamerki")]
+    [SerializeField] private ImageSourceType _editorImageSource = ImageSourceType.WebCamera;
+    [SerializeField] private int _editorVideoIndex;
+    [SerializeField] private int _editorImageIndex;
+    [SerializeField] private TextAsset[] _editorHandRecordings;
+    public TextAsset[] editorHandRecordings => _editorHandRecordings;
+    public ImageSourceType defaultImageSource => _editorImageSource;
+#else
     public ImageSourceType defaultImageSource => _defaultImageSource;
+#endif
     public InferenceMode preferableInferenceMode => _preferableInferenceMode;
     public AssetLoaderType assetLoaderType
     {
@@ -81,11 +91,24 @@ namespace Mediapipe.Unity.Sample
       _defaultAvailableWebCamResolutions
     );
 
-    public StaticImageSource BuildStaticImageSource() => new StaticImageSource(
-      _availableStaticImageSources,
-      _defaultAvailableStaticImageResolutions
-    );
+    public StaticImageSource BuildStaticImageSource()
+    {
+      var source = new StaticImageSource(_availableStaticImageSources, _defaultAvailableStaticImageResolutions);
+#if UNITY_EDITOR
+      if (_availableStaticImageSources != null && _availableStaticImageSources.Length > 0)
+        source.SelectSource(Mathf.Clamp(_editorImageIndex, 0, _availableStaticImageSources.Length - 1));
+#endif
+      return source;
+    }
 
-    public VideoSource BuildVideoSource() => new VideoSource(_availableVideoSources);
+    public VideoSource BuildVideoSource()
+    {
+      var source = new VideoSource(_availableVideoSources);
+#if UNITY_EDITOR
+      if (_availableVideoSources != null && _availableVideoSources.Length > 0)
+        source.SelectSource(Mathf.Clamp(_editorVideoIndex, 0, _availableVideoSources.Length - 1));
+#endif
+      return source;
+    }
   }
 }
